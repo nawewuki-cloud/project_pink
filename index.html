@@ -1,0 +1,489 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>For You 💌🐱</title>
+  <link href="https://cdn.jsdelivr.net/npm/@fontsource/playfair-display@5.0.13/400.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@fontsource/playfair-display@5.0.13/700.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@fontsource/lora@5.0.17/400.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@fontsource/lora@5.0.17/600.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.0.13/500.css" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #fdf8f9;
+      --bg-gradient: linear-gradient(135deg, #fdf8f9 0%, #f4e8f4 50%, #e8f0f3 100%);
+      --accent: #c49a9a;
+      --accent-light: #f2e3e3;
+      --text-dark: #2c2435;
+      --text-soft: #5d4f6b;
+      --card-bg: rgba(255, 255, 255, 0.96);
+      --shadow-soft: 0 12px 35px rgba(93, 79, 107, 0.1);
+      --shadow-deep: 0 24px 50px rgba(93, 79, 107, 0.15);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    body.mercy-theme {
+      --bg-gradient: linear-gradient(135deg, #f9f6fc 0%, #e8e0f2 50%, #d4c4e6 100%);
+      --accent: #b8a5c4;
+      --accent-light: #ece4f0;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: 'Lora', serif;
+      background: var(--bg-gradient);
+      min-height: 100vh;
+      overflow: hidden;
+      color: var(--text-dark);
+      -webkit-font-smoothing: antialiased;
+      transition: background 1s ease;
+    }
+
+    /* Shared Layers */
+    .layer {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      display: flex; justify-content: center; align-items: center;
+      z-index: 10; opacity: 0; pointer-events: none;
+      transition: opacity 0.7s var(--ease-smooth);
+    }
+    .layer.active { opacity: 1; pointer-events: auto; z-index: 15; }
+
+    /* Background Floaters */
+    .bg-layer {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 0; overflow: hidden;
+    }
+    .floater {
+      position: absolute; opacity: 0.1; font-size: 1.5rem;
+      animation: floatUp linear infinite;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(105vh) rotate(0deg) scale(0.8); opacity: 0; }
+      15% { opacity: 0.15; }
+      85% { opacity: 0.15; }
+      100% { transform: translateY(-15vh) rotate(360deg) scale(1.1); opacity: 0; }
+    }
+
+    /* Phase 1: Button */
+    #magic-btn {
+      position: absolute;
+      font-family: 'Playfair Display', serif;
+      font-size: 1.25rem; font-weight: 700;
+      padding: 18px 36px;
+      background: var(--card-bg);
+      color: var(--text-dark);
+      border: 1px solid rgba(255,255,255,0.8);
+      border-radius: 99px;
+      box-shadow: var(--shadow-soft);
+      cursor: pointer; user-select: none;
+      transform: scale(1);
+      transition: transform 0.45s var(--ease-spring), box-shadow 0.3s ease, background 0.3s ease;
+      backdrop-filter: blur(10px);
+      white-space: nowrap;
+    }
+    #magic-btn:hover { box-shadow: var(--shadow-deep); transform: scale(1.05); background: #fff; }
+    #magic-btn:active { transform: scale(0.95); }
+    #magic-btn.wiggle { animation: wiggle 2s infinite ease-in-out; }
+    @keyframes wiggle { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-2.5deg)} 75%{transform:rotate(2.5deg)} }
+
+    /* Chat Card (Q1 & Q2) */
+    .chat-card {
+      background: var(--card-bg);
+      padding: 40px 32px;
+      border-radius: 26px;
+      box-shadow: var(--shadow-deep);
+      max-width: 460px; width: 92%;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.7);
+      backdrop-filter: blur(12px);
+      transform: translateY(30px) scale(0.96);
+      transition: transform 0.7s var(--ease-spring), opacity 0.6s ease;
+      opacity: 0;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .layer.active .chat-card { transform: translateY(0) scale(1); opacity: 1; }
+    
+    .card-icon { font-size: 2.4rem; margin-bottom: 16px; display: inline-block; animation: gentleBounce 2.5s infinite; }
+    @keyframes gentleBounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+    
+    .chat-card h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.6rem; margin-bottom: 32px; line-height: 1.35;
+      color: var(--text-dark);
+    }
+
+    /* Buttons - FIXED DISPLAY */
+    .btn-group { 
+      display: flex; 
+      gap: 16px; 
+      width: 100%; 
+      justify-content: center;
+    }
+    .choice-btn {
+      flex: 1; 
+      min-width: 140px;
+      padding: 18px 16px; 
+      border: 2px solid transparent; 
+      border-radius: 20px;
+      background: var(--accent-light); 
+      color: var(--text-dark);
+      font-family: 'Lora', serif; 
+      font-size: 1.05rem; 
+      font-weight: 600;
+      cursor: pointer; 
+      transition: all 0.3s var(--ease-spring);
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04); 
+      min-height: 80px; 
+    }
+    .choice-btn span.emoji { font-size: 1.6rem; transition: transform 0.3s ease; display: block; }
+    .choice-btn:hover { 
+      transform: translateY(-4px) scale(1.02); background: #fff; 
+      box-shadow: 0 10px 22px rgba(0,0,0,0.08); border-color: var(--accent);
+    }
+    .choice-btn:hover span.emoji { transform: scale(1.2) rotate(-10deg); }
+    .choice-btn:active { transform: scale(0.96); }
+    .choice-btn[data-val="mercy"]:hover { background: #f4eff9; border-color: #d4c4e6; }
+    .choice-btn[data-val="goodness"]:hover { background: #eef5f0; border-color: #d4e6d9; }
+
+    /* Tease Overlays */
+    .tease-layer {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      display: flex; justify-content: center; align-items: center;
+      z-index: 20; opacity: 0; pointer-events: none;
+      background: rgba(253, 248, 249, 0.9); backdrop-filter: blur(8px);
+      transition: opacity 0.5s ease;
+    }
+    .tease-layer.active { opacity: 1; pointer-events: auto; z-index: 25; }
+    .tease-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2rem; font-weight: 500; color: var(--text-dark);
+      text-align: center; padding: 0 24px; line-height: 1.45;
+      transform: translateY(20px); opacity: 0;
+      transition: transform 0.6s var(--ease-spring), opacity 0.5s ease 0.2s;
+    }
+    .tease-layer.active .tease-text { transform: translateY(0); opacity: 1; }
+
+    /* Final Reveal */
+    #final-layer {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      display: flex; justify-content: center; align-items: flex-start;
+      z-index: 30; opacity: 0; pointer-events: none;
+      padding: 40px 20px; overflow-y: auto;
+      transition: opacity 0.9s var(--ease-smooth);
+    }
+    #final-layer.active { opacity: 1; pointer-events: auto; }
+    
+    .easter-card {
+      background: var(--card-bg);
+      max-width: 680px; width: 100%;
+      padding: 50px 40px; border-radius: 32px;
+      box-shadow: var(--shadow-deep);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.8);
+      text-align: center; position: relative; overflow: hidden;
+      transform: translateY(40px) scale(0.98);
+      transition: transform 0.8s var(--ease-spring), box-shadow 0.8s ease, border-color 0.8s ease;
+      margin: auto;
+    }
+    body.mercy-theme .easter-card {
+      box-shadow: var(--shadow-deep), 0 0 60px rgba(184, 165, 196, 0.2);
+      border-color: rgba(184, 165, 196, 0.4);
+    }
+    #final-layer.active .easter-card { transform: translateY(0) scale(1); }
+    
+    .card-header { position: relative; z-index: 1; margin-bottom: 30px; }
+    .easter-card h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.4rem; font-weight: 700; margin-bottom: 12px; line-height: 1.2;
+      color: var(--text-dark); letter-spacing: -0.5px;
+    }
+    .subtitle {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.25rem; color: var(--accent); font-weight: 600;
+      letter-spacing: 1px; text-transform: uppercase;
+    }
+    .divider { width: 60px; height: 3px; background: var(--accent); margin: 20px auto; border-radius: 2px; }
+    
+    .message-body {
+      position: relative; z-index: 1; text-align: left;
+      opacity: 0; transform: translateY(20px);
+      animation: fadeUp 0.8s var(--ease-smooth) 0.4s forwards;
+    }
+    .message-body p {
+      font-size: 1.1rem; line-height: 1.8; color: var(--text-soft); margin-bottom: 20px;
+    }
+    
+    .scripture-box {
+      margin: 28px 0; padding: 24px 24px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.8), rgba(244,232,244,0.3));
+      border-radius: 16px; border-left: 5px solid var(--accent);
+      transition: border-color 0.8s ease, background 0.8s ease;
+    }
+    .scripture-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.25rem; font-style: italic; color: var(--text-dark); line-height: 1.6;
+    }
+    .scripture-ref {
+      display: block; margin-top: 12px; font-size: 0.95rem;
+      font-family: 'Lora', serif; font-style: normal; font-weight: 700;
+      color: var(--accent); text-align: right; letter-spacing: 0.5px;
+    }
+    
+    .closing-note {
+      margin-top: 36px; padding-top: 24px; border-top: 1px solid rgba(0,0,0,0.08);
+      font-size: 1.1rem; font-weight: 600; color: var(--text-dark);
+      text-align: center; opacity: 0; transform: translateY(15px);
+      animation: fadeUp 0.8s var(--ease-smooth) 0.8s forwards;
+    }
+    .heart-pulse { display: inline-block; animation: pulse 2s infinite; margin: 0 6px; font-size: 1.3rem; }
+    @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+    @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 600px) {
+      .easter-card { padding: 36px 20px; border-radius: 24px; }
+      .easter-card h1 { font-size: 1.9rem; }
+      .chat-card { padding: 28px 18px; }
+      .choice-btn { font-size: 0.95rem; padding: 16px 12px; }
+      #magic-btn { font-size: 1.05rem; padding: 14px 24px; }
+      .tease-text { font-size: 1.6rem; }
+      .btn-group { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-layer" id="bg-floaters"></div>
+
+  <!-- PHASE 1: PLAYFUL CHASE -->
+  <div id="playground" class="layer active">
+    <button id="magic-btn" class="wiggle">Tap me 💌🐱</button>
+  </div>
+
+  <!-- PHASE 2: QUESTION 1 (CHATTY) -->
+  <div id="q1-layer" class="layer">
+    <div class="chat-card">
+      <div class="card-icon">🐱✨</div>
+      <h2>Who's the chatty one in the house?</h2>
+      <div class="btn-group">
+        <button class="choice-btn" data-val="her">
+          <span class="emoji">💬</span> It's me!
+        </button>
+        <button class="choice-btn" data-val="fiffi">
+          <span class="emoji">🐱</span> It's Fiffi!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEASE 1 -->
+  <div id="tease1-layer" class="tease-layer">
+    <p class="tease-text" id="t1-text"></p>
+  </div>
+
+  <!-- PHASE 3: QUESTION 2 (HEART CHECK) -->
+  <div id="q2-layer" class="layer">
+    <div class="chat-card">
+      <div class="card-icon">🌿🕊️</div>
+      <h2>What are you most grateful for today?</h2>
+      <div class="btn-group">
+        <button class="choice-btn" data-val="goodness">
+          <span class="emoji">🌿</span> His Goodness
+        </button>
+        <button class="choice-btn" data-val="mercy">
+          <span class="emoji">🕊️</span> His Mercy
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEASE 2 -->
+  <div id="tease2-layer" class="tease-layer">
+    <p class="tease-text" id="t2-text"></p>
+  </div>
+
+  <!-- PHASE 4: FINAL MESSAGE -->
+  <div id="final-layer">
+    <div class="easter-card">
+      <div class="card-header">
+        <h1>Happy Easter, Ohemma Efya Paapabi 🌸</h1>
+        <div class="subtitle">A Note of Love & Faith</div>
+        <div class="divider"></div>
+      </div>
+      <div class="message-body">
+        <p>Our Lord has risen. We joyfully celebrate this special day because He is Immanuel, God with us. The resurrection power that raised Him from the dead has the might to restore and renew the weightier issues in your life.</p>
+        
+        <div class="scripture-box">
+          <p class="scripture-text">"I am the resurrection and the life; he who believes in me, though he die, yet shall he live"</p>
+          <span class="scripture-ref">John 11:25</span>
+        </div>
+        
+        <p>May His <strong>Goodness</strong> and <strong>Mercy</strong> surround you today and always. ✨</p>
+      </div>
+      <div class="closing-note">
+        With all my love, and a little help from Fiffi. 💕🐱
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const playground = document.getElementById('playground');
+      const magicBtn = document.getElementById('magic-btn');
+      const q1Layer = document.getElementById('q1-layer');
+      const t1Layer = document.getElementById('tease1-layer');
+      const t1Text = document.getElementById('t1-text');
+      const q2Layer = document.getElementById('q2-layer');
+      const t2Layer = document.getElementById('tease2-layer');
+      const t2Text = document.getElementById('t2-text');
+      const finalLayer = document.getElementById('final-layer');
+      const bgFloaters = document.getElementById('bg-floaters');
+
+      const dodgeTexts = [
+        "Fiffi says meow, try again! 😼",
+        "Chatty much? Too slow! 😹",
+        "Fiffi is sitting on it! 🐈🛡️",
+        "Okay Chatty girl, you win! 💕"
+      ];
+
+      const teaseMessages = {
+        her: "I knew it! 😂 Love your chatty heart! 💕",
+        fiffi: "Nice try blaming the cat! 😜 We both know it's you! 💬🐱"
+      };
+      
+      const gratitudeTeases = {
+        goodness: "Amen! His goodness leads every day! 🌿✨",
+        mercy: "Beautiful choice. His mercy is new every morning 🕊️💜"
+      };
+
+      let clickCount = 0;
+      const maxClicks = dodgeTexts.length - 1;
+      let isMoving = true;
+
+      function spawnFloaters() {
+        const symbols = ['🐱', '🌸', '✨', '🕊️', '💕', '🌿', '🐾', '😺'];
+        for (let i = 0; i < 20; i++) {
+          const el = document.createElement('div');
+          el.className = 'floater';
+          el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+          el.style.left = Math.random() * 100 + '%';
+          el.style.animationDuration = (12 + Math.random() * 8) + 's';
+          el.style.animationDelay = Math.random() * 8 + 's';
+          el.style.fontSize = (1 + Math.random() * 1.5) + 'rem';
+          bgFloaters.appendChild(el);
+        }
+      }
+
+      function relocateButton() {
+        if (!isMoving) return;
+        const rect = magicBtn.getBoundingClientRect();
+        const pad = 30;
+        const maxX = window.innerWidth - rect.width - pad;
+        const maxY = window.innerHeight - rect.height - pad;
+        
+        let nx, ny, att = 0;
+        const cx = magicBtn.offsetLeft || 0;
+        const cy = magicBtn.offsetTop || 0;
+
+        do {
+          nx = pad + Math.random() * maxX;
+          ny = pad + Math.random() * maxY;
+          att++;
+        } while (Math.hypot(nx - cx, ny - cy) < 160 && att < 8);
+
+        magicBtn.style.left = nx + 'px';
+        magicBtn.style.top = ny + 'px';
+        magicBtn.style.transform = 'scale(1.15)';
+        setTimeout(() => magicBtn.style.transform = 'scale(1)', 180);
+      }
+
+      function initBtn() {
+        magicBtn.style.left = '50%';
+        magicBtn.style.top = '50%';
+        magicBtn.style.transform = 'translate(-50%,-50%)';
+      }
+
+      magicBtn.addEventListener('click', () => {
+        clickCount++;
+        if (clickCount <= maxClicks) {
+          magicBtn.textContent = dodgeTexts[clickCount];
+          relocateButton();
+          
+          if (clickCount === maxClicks) {
+            isMoving = false;
+            magicBtn.classList.remove('wiggle');
+            magicBtn.style.cursor = 'default';
+            magicBtn.style.boxShadow = '0 16px 40px rgba(196,154,154,0.35)';
+            
+            setTimeout(() => {
+              playground.classList.remove('active');
+              q1Layer.classList.add('active');
+            }, 800);
+          }
+        }
+      });
+
+      function transitionWithTease(fromLayer, toLayer, teaseLayer, teaseTextEl, message, isFinal=false) {
+        fromLayer.classList.remove('active');
+        
+        setTimeout(() => {
+          teaseTextEl.textContent = message;
+          teaseLayer.classList.add('active');
+        }, 400);
+
+        setTimeout(() => {
+          teaseLayer.classList.remove('active');
+          setTimeout(() => {
+            toLayer.classList.add('active');
+            if (isFinal) document.body.style.overflow = 'auto';
+          }, 400);
+        }, 2200);
+      }
+
+      q1Layer.querySelectorAll('.choice-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          this.style.transform = 'scale(1.08)';
+          this.style.boxShadow = '0 8px 20px rgba(0,0,0,0.15)';
+          q1Layer.querySelectorAll('.choice-btn').forEach(b => {
+            if (b !== this) b.style.opacity = '0.3';
+          });
+
+          transitionWithTease(q1Layer, q2Layer, t1Layer, t1Text, teaseMessages[this.dataset.val]);
+        });
+      });
+
+      q2Layer.querySelectorAll('.choice-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          this.style.transform = 'scale(1.08)';
+          this.style.boxShadow = '0 8px 20px rgba(0,0,0,0.15)';
+          q2Layer.querySelectorAll('.choice-btn').forEach(b => {
+            if (b !== this) b.style.opacity = '0.3';
+          });
+
+          if (this.dataset.val === 'mercy') document.body.classList.add('mercy-theme');
+          
+          transitionWithTease(q2Layer, finalLayer, t2Layer, t2Text, gratitudeTeases[this.dataset.val], true);
+        });
+      });
+
+      magicBtn.addEventListener('touchstart', e => {
+        e.preventDefault();
+        magicBtn.click();
+      }, { passive: false });
+
+      window.addEventListener('resize', () => { if (isMoving) relocateButton(); });
+
+      initBtn();
+      spawnFloaters();
+    })();
+  </script>
+</body>
+</html>
